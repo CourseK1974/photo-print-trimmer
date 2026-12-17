@@ -1,8 +1,10 @@
 // アプリのファイルを端末に保存する。中身を直したら VERSION を上げる
 // 同じドメインの他のアプリ(Photo Geotag Editor など)の保存分は消さないよう、名前の頭を 'trimtool-' にそろえる
 const PREFIX = 'trimtool-';
-const VERSION = PREFIX + 'v2';
-const FILES = ['./', './index.html', './exif-edit.js', './trim-core.js', './sizes.json', './manifest.webmanifest',
+const VERSION = PREFIX + 'v3';
+// AI 拡大の部品とモデル。初めて使った時に保存し、アプリの版が上がっても残す(中身を変えたら番号を上げる)
+const AI = PREFIX + 'ai-1';
+const FILES = ['./', './index.html', './exif-edit.js', './trim-core.js', './sr.js', './licenses.html', './sizes.json', './manifest.webmanifest',
   './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', e => {
@@ -13,13 +15,23 @@ self.addEventListener('install', e => {
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys()
-    .then(keys => Promise.all(keys.filter(k => k.startsWith(PREFIX) && k !== VERSION).map(k => caches.delete(k))))
+    .then(keys => Promise.all(keys.filter(k => k.startsWith(PREFIX) && k !== VERSION && k !== AI).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 // まずネットから最新を取り、つながらないときは保存分を使う
 // ブラウザの一時保存(10 分ほど)に古い版が残っていても使わないよう、毎回配布元に確かめる
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== self.location.origin) return;
+  if (/\/(ort|models)\/[^/]+$/.test(new URL(e.request.url).pathname)) {
+    e.respondWith(caches.open(AI).then(async c => {
+      const hit = await c.match(e.request.url);
+      if (hit) return hit;
+      const res = await fetch(e.request);
+      if (res.ok) e.waitUntil(c.put(e.request.url, res.clone()).catch(() => {}));   // 空きが無くて保存できなくても、使うことはできる
+      return res;
+    }));
+    return;
+  }
   const fresh = e.request.mode === 'navigate'
     ? new Request(e.request.url, { cache: 'no-cache', credentials: 'same-origin' })
     : new Request(e.request, { cache: 'no-cache' });

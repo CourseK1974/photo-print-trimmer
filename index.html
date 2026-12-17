@@ -9,8 +9,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <style>
-  :root { color-scheme: light dark; --line: #8886; --accent: #0a7aff; --bar: #fffffff2; --bad: #d33; }
-  @media (prefers-color-scheme: dark) { :root { --bar: #121212f2; --bad: #ff6b6b; } }
+  :root { color-scheme: light dark; --line: #8886; --accent: #0a7aff; --bar: #fff; --bad: #d33; }
+  @media (prefers-color-scheme: dark) { :root { --bar: #121212; --bad: #ff6b6b; } }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
   body { margin: 0 auto; max-width: 640px; padding: 12px 12px 0; font: 16px/1.5 -apple-system, "Hiragino Sans", "Yu Gothic UI", sans-serif; }
@@ -42,7 +42,17 @@
   #status b { font-size: 17px; }
   progress { width: 100%; accent-color: var(--accent); }
   #result img { display: block; max-width: 100%; max-height: 55vh; margin: 10px auto; }
-  #resultText { white-space: pre-line; }
+  #resultText, #resultWarn { white-space: pre-line; }
+  #aiRow { display: flex; gap: 10px; align-items: center; min-height: 44px; margin: 0 0 8px; font-size: 14px; line-height: 1.4; }
+  #aiRow input { width: 24px; height: 24px; flex: none; accent-color: var(--accent); }
+  #aiRow small { opacity: .75; }
+  #compare h2 { font-size: 16px; margin: 20px 0 4px; }
+  #compareBox { position: relative; overflow: hidden; border-radius: 8px; }
+  #compareBox canvas { display: block; width: 100%; }
+  .tabs { display: flex; border: 1px solid var(--accent); border-radius: 10px; overflow: hidden; margin: 8px 0; }
+  .tabs button { flex: 1; border: 0; border-radius: 0; color: var(--accent); }
+  .tabs button[aria-pressed=true] { background: var(--accent); color: #fff; font-weight: 600; }
+  a { color: var(--accent); }
 </style>
 </head>
 <body>
@@ -67,12 +77,13 @@
   <p id="sizeNote" class="note" hidden>薄い色のサイズは、今の向きでは残る部分が元の写真の 1/3 以下になるため選べません。</p>
   <div id="bar">
     <p id="status" aria-live="polite"></p>
+    <label id="aiRow" hidden><input id="ai" type="checkbox" checked><span>AI で拡大する<br><small id="aiNote"></small></span></label>
     <button id="make" class="primary">トリミングする</button>
   </div>
 </main>
 
 <section id="working" hidden>
-  <p>処理しています…</p>
+  <p id="workText" role="status"></p>
   <progress id="progress" max="1" value="0"></progress>
   <p><button id="cancel">やめる</button></p>
 </section>
@@ -83,11 +94,18 @@
   <p id="resultWarn" class="note error" hidden></p>
   <p><button id="save" class="primary">写真を保存する</button></p>
   <p><button id="back">トリミングをやり直す</button></p>
+  <div id="compare" hidden>
+    <h2>拡大の見比べ（画素そのまま）</h2>
+    <p class="note">上の写真で、見たい場所に触れてください。</p>
+    <div id="compareBox"><canvas id="viewAi"></canvas><canvas id="viewPlain" hidden></canvas></div>
+    <div class="tabs"><button id="showAi" aria-pressed="true">AI あり</button><button id="showPlain" aria-pressed="false">AI なし</button></div>
+  </div>
 </section>
-<p class="note">版 2</p>
+<p class="note">版 3　<a href="licenses.html">ライセンス</a></p>
 
-<script src="exif-edit.js?v=2"></script>
-<script src="trim-core.js?v=2"></script>
+<script src="exif-edit.js?v=3"></script>
+<script src="trim-core.js?v=3"></script>
+<script src="sr.js?v=3"></script>
 <script>
 "use strict";
 const $ = (id) => document.getElementById(id);
@@ -187,9 +205,34 @@ function draw() {
   if (over) {
     span.className = "error";
     span.textContent = "画素数が足りません。小さいサイズを選ぶか、枠を大きくしてください。";
-  } else span.textContent = scale > 1.005 ? `画素数が足りないため ${(Math.ceil(scale * 100) / 100).toFixed(2)} 倍に拡大します` : "画素数は足りています";
+  } else span.textContent = scale > 1.005 ? `画素数が足りないため ${times(scale)} 倍に拡大します` : "画素数は足りています";
   $("status").append(span);
   $("make").disabled = over;
+  $("aiRow").hidden = over || scale <= SR.FROM;
+  if ($("aiRow").hidden) return;
+  $("ai").disabled = !gpu;
+  $("ai").checked = gpu && aiWanted;
+  $("aiNote").textContent = !gpu ? "この端末では使えないため、通常の方法で拡大します（iOS を新しくすると使える場合があります）。"
+    : aiWanted ? `${aboutTime(SR.tiles(photo.W, photo.H, crop, w, h))}かかります。AI 加工を禁止しているコンテストでは切ってください。`
+    : "通常の方法で拡大します（数秒）。";
+}
+const times = (scale) => (Math.ceil(scale * 100) / 100).toFixed(2);
+
+// ---- AI 拡大を使うか・かかる時間の目安
+// 1 タイルの秒数。初めは iPhone 16 Pro での実測から。一度使うと、その端末の速さに直す
+const store = { get(k) { try { return localStorage.getItem("trimtool-" + k); } catch (e) { return null; } },
+  set(k, v) { try { if (v === null) localStorage.removeItem("trimtool-" + k); else localStorage.setItem("trimtool-" + k, v); } catch (e) { /* 覚えられないだけ */ } } };
+let gpu = false, aiWanted = store.get("ai") !== "off";
+function aboutTime(tiles) {
+  const sec = tiles * (Number(store.get("tile-sec")) || 0.2);
+  return sec < 60 ? `約 ${Math.max(5, Math.ceil(sec / 5) * 5)} 秒` : `約 ${Math.ceil(sec / 30) / 2} 分`;
+}
+$("ai").onchange = () => { aiWanted = $("ai").checked; store.set("ai", aiWanted ? "on" : "off"); draw(); };
+SR.available().then((ok) => { gpu = ok; if (photo && crop && !$("editor").hidden) draw(); });
+if (store.get("ai-running")) {                       // 前回、AI 拡大の途中でページが落ちた
+  store.set("ai-running", null);
+  aiWanted = false; store.set("ai", "off");
+  say("前回は AI 拡大の途中で止まったため、「AI で拡大する」を切りました。もう一度使う時は入れ直してください。");
 }
 
 $("zoom").oninput = () => {
@@ -252,71 +295,151 @@ function newCanvas(w, h) {
 }
 const free = (c) => { if (c) c.width = c.height = 0; };   // iPhone の Safari のメモリをすぐ返す
 
+// 元の写真の一部を RGBA で返す。close() でメモリを返す
+function photoReader() {
+  let strip = null, sx = null;
+  const read = (x, y, w, h) => {
+    if (!strip || strip.width < w || strip.height < h || strip.width > w * 2) {
+      const tall = Math.max(h, strip && strip.width === w ? strip.height : 0);
+      free(strip); [strip, sx] = newCanvas(w, tall);
+    }
+    sx.fillStyle = "#fff";                           // PNG の透明な部分は白にする
+    sx.fillRect(0, 0, w, h);
+    sx.drawImage($("photo"), x, y, w, h, 0, 0, w, h);
+    return sx.getImageData(0, 0, w, h).data;
+  };
+  return { read, close() { free(strip); strip = null; } };
+}
+const STOP = new Error("stop");                      // 「やめる」の合図
+const breathe = async (mine) => { await new Promise((r) => setTimeout(r)); if (mine !== job) throw STOP; };   // 画面の表示と「やめる」を受け付ける
+
+async function enlargeWithAi(mine, area) {
+  let lock = null, model = null;
+  store.set("ai-running", "1");
+  try {
+    if (navigator.wakeLock) lock = await navigator.wakeLock.request("screen").catch(() => null);   // 途中で画面が消えないように
+    $("workText").textContent = "AI の準備をしています…（初めての時は約 10MB を読み込みます）";
+    model = await SR.open();
+    await breathe(mine);
+    $("workText").textContent = "AI で拡大しています…　終わるまで、この画面のままお待ちください。";
+    const n = SR.tiles(area.W, area.H, area.rect, area.outW, area.outH);
+    let t = 0;
+    await SR.enlarge({ ...area, run: model.run, async onTile(v) {
+      $("progress").value = v;
+      if (!t) t = performance.now();                 // 1 タイル目は準備の時間が混ざるので数えない
+      await breathe(mine);
+    } });
+    if (n >= 10) store.set("tile-sec", ((performance.now() - t) / 1000 / (n - 1)).toFixed(3));
+  } finally {
+    store.set("ai-running", null);
+    if (lock) lock.release().catch(() => {});
+    if (model) await Promise.resolve(model.close()).catch(() => {});
+  }
+}
+
 async function trim(mine) {
   const { file, W, H } = photo, rect = crop, [outW, outH] = outSize(), code = size.code;
-  const scale = C.scaleFor(rect, outW, outH);
-  let strip = null, sx = null, out = null, warn = "";
+  const scale = C.scaleFor(rect, outW, outH), warns = [], src = photoReader();
+  let ai = gpu && aiWanted && scale > SR.FROM, out = null;
   try {
     await $("photo").decode();                       // 表示の準備ができる前に処理すると真っ白になるため
     const bytes = new Uint8Array(await file.arrayBuffer());
     let old = null;
     try {
       old = await C.sourceExif(bytes);
-      if (!old) warn = "元の写真に撮影情報（Exif）が入っていなかったため、撮影情報はありません。";
-    } catch (e) { warn = "元の写真の撮影情報（Exif）を読めなかったため、撮影情報は引き継いでいません。"; }
-    let exif;
-    try { exif = C.trimmedExif(old, outW, outH); if (exif.length > 65000) throw new Error(); }
-    catch (e) { exif = C.trimmedExif(null, outW, outH); warn = "元の写真の撮影情報（Exif）が壊れているか大きすぎるため、引き継いでいません。"; }
+      if (!old) warns.push("元の写真に撮影情報（Exif）が入っていなかったため、撮影情報はありません。");
+    } catch (e) { warns.push("元の写真の撮影情報（Exif）を読めなかったため、撮影情報は引き継いでいません。"); }
 
     let ox;
     [out, ox] = newCanvas(outW, outH);
-    const done = await C.resample({
-      W, H, rect, outW, outH,
-      read(x, y, w, h) {
-        if (!strip || strip.width !== w || strip.height < h) { free(strip); [strip, sx] = newCanvas(w, h); }
-        sx.fillStyle = "#fff";                       // PNG の透明な部分は白にする
-        sx.fillRect(0, 0, w, h);
-        sx.drawImage($("photo"), x, y, w, h, 0, 0, w, h);
-        return sx.getImageData(0, 0, w, h).data;
-      },
-      write(y, h, rgba) { ox.putImageData(new ImageData(rgba, outW, h), 0, y); },
-      async step(v) {
-        $("progress").value = v;
-        await new Promise((r) => setTimeout(r));     // 画面の表示と「やめる」を受け付ける
-        return mine === job;
-      },
-    });
-    if (!done) return null;
-    free(strip); strip = null;
+    const area = { W, H, rect, outW, outH, read: src.read, write(y, h, rgba) { ox.putImageData(new ImageData(rgba, outW, h), 0, y); } };
+    if (ai) {
+      try { await enlargeWithAi(mine, area); }
+      catch (e) {
+        if (e === STOP || mine !== job) throw STOP;
+        console.warn(e);
+        ai = false;
+        warns.push("AI 拡大ができなかったため、通常の方法で拡大しました。初めて使う時は、電波のある場所でお試しください。");
+      }
+    }
+    if (!ai) {
+      $("workText").textContent = "処理しています…";
+      await C.resample({ ...area, async step(v) { $("progress").value = v; await breathe(mine); } });
+    }
+    src.close();
+    const note = ai ? `AI upscale: ${SR.LABEL}, ${times(scale)}x` : "";
+    let exif;
+    try { exif = C.trimmedExif(old, outW, outH, note); if (exif.length > 65000) throw new Error(); }
+    catch (e) { exif = C.trimmedExif(null, outW, outH, note); warns.push("元の写真の撮影情報（Exif）が壊れているか大きすぎるため、引き継いでいません。"); }
     const blob = await new Promise((r) => out.toBlob(r, "image/jpeg", 0.95));
     if (!blob || blob.type !== "image/jpeg") throw new Error("メモリが足りず、写真を作れませんでした。小さいサイズでお試しください。");
     const data = C.finishJpeg(new Uint8Array(await blob.arrayBuffer()), exif);
     const name = file.name.replace(/\.[^.]*$/, "") + `_${code}.jpg`;
-    return { file: new File([data], name, { type: "image/jpeg", lastModified: file.lastModified }), outW, outH, scale, warn };
-  } finally { free(strip); free(out); }
+    return { file: new File([data], name, { type: "image/jpeg", lastModified: file.lastModified }), W, H, rect, outW, outH, scale, ai, warn: warns.join("\n") };
+  } finally { src.close(); free(out); }
 }
+
+// ---- 拡大の見比べ。(fx, fy) は仕上がりの中の場所(0〜1)
+let looking = 0;
+async function compareAt(fx, fy) {
+  const r = made, mine = ++looking;
+  const w = Math.min(r.outW, Math.round($("compareBox").clientWidth * devicePixelRatio)), h = Math.min(r.outH, Math.round(w * 0.75));
+  const x = Math.round(Math.min(Math.max(fx * r.outW - w / 2, 0), r.outW - w)), y = Math.round(Math.min(Math.max(fy * r.outH - h / 2, 0), r.outH - h));
+  const src = photoReader(), plain = new ImageData(w, h);
+  try {
+    await $("preview").decode();
+    const kx = r.rect.w / r.outW, ky = r.rect.h / r.outH;
+    await C.resample({ W: r.W, H: r.H, outW: w, outH: h, rect: { x: r.rect.x + x * kx, y: r.rect.y + y * ky, w: w * kx, h: h * ky },
+      read: src.read, write: (top, n, d) => plain.data.set(d, top * w * 4) });
+  } finally { src.close(); }
+  if (made !== r || mine !== looking) return;
+  for (const id of ["viewAi", "viewPlain"]) { $(id).width = w; $(id).height = h; }
+  $("viewAi").getContext("2d").drawImage($("preview"), x, y, w, h, 0, 0, w, h);
+  $("viewPlain").getContext("2d").putImageData(plain, 0, 0);
+}
+const showView = (ai) => {
+  $("viewAi").hidden = !ai; $("viewPlain").hidden = ai;
+  $("showAi").setAttribute("aria-pressed", ai); $("showPlain").setAttribute("aria-pressed", !ai);
+};
+$("showAi").onclick = () => showView(true);
+$("showPlain").onclick = () => showView(false);
+$("preview").onclick = (e) => {
+  if (!made || !made.ai) return;
+  const b = $("preview").getBoundingClientRect();
+  compareAt((e.clientX - b.left) / b.width, (e.clientY - b.top) / b.height).catch(() => {});
+};
 
 function clearResult() {
   if (made) URL.revokeObjectURL(made.url);
   made = null;
   $("preview").removeAttribute("src");
+  free($("viewAi")); free($("viewPlain"));
 }
+let last = Promise.resolve();                        // 前の処理が片付くまで次を始めない(やめた直後など)
 $("make").onclick = async () => {
   const mine = ++job;
   say("");
   clearResult();
   $("progress").value = 0;
+  $("workText").textContent = "処理しています…";
   show("working");
   try {
-    const r = await trim(mine);
+    await last;
+    if (mine !== job) return;
+    const work = trim(mine);
+    last = work.then(() => {}, () => {});
+    const r = await work;
     if (mine !== job || !r) return;
     made = { ...r, url: URL.createObjectURL(r.file) };
     $("preview").src = made.url;
     $("resultText").textContent = `${r.file.name}（${r.outW}×${r.outH} 画素・300dpi・${(r.file.size / 1048576).toFixed(1)}MB）` +
-      (r.scale > 1.005 ? `\n通常の方法で ${(Math.ceil(r.scale * 100) / 100).toFixed(2)} 倍に拡大しました（AI は使っていません）。` : "");
+      (r.ai ? `\nAI（waifu2x）で ${times(r.scale)} 倍に拡大しました。そのことを撮影情報の「ソフトウェア」にも記録しています。コンテストに出す時は、AI 加工が認められているか応募要項を確かめてください。`
+      : r.scale > 1.005 ? `\n通常の方法で ${times(r.scale)} 倍に拡大しました（AI は使っていません）。` : "");
     $("resultWarn").textContent = r.warn;
     $("resultWarn").hidden = !r.warn;
     show("result");
+    $("compare").hidden = !r.ai;
+    if (r.ai) { showView(true); compareAt(0.5, 0.5).catch(() => { $("compare").hidden = true; }); }
   } catch (e) {
     if (mine !== job) return;
     show("editor");

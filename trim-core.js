@@ -50,7 +50,7 @@
   }
 
   // 写真の rect の範囲を outW×outH にする。メモリを抑えるため横長の帯ごとに処理する(帯の継ぎ目は出ない)
-  // read(x, y, w, h): 元の写真の一部の RGBA / write(y, h, rgba): 仕上がりの帯 / step(割合): false を返すと中止
+  // read(x, y, w, h): 元の写真の一部の RGBA(Promise でもよい) / write(y, h, rgba): 仕上がりの帯 / step(割合): false を返すと中止
   async function resample({ W, H, rect, outW, outH, read, write, step }) {
     const wx = weights(outW, rect.x, rect.w, W), wy = weights(outH, rect.y, rect.h, H);
     const x0 = Math.min(...[wx[0].lo, wx[outW - 1].lo]), x1 = wx[outW - 1].hi, inW = x1 - x0;
@@ -59,7 +59,7 @@
       if (step && (await step(top / outH)) === false) return false;
       const n = Math.min(band, outH - top);
       const y0 = wy[top].lo, rows = wy[top + n - 1].hi - y0;
-      const src = read(x0, y0, inW, rows);
+      const src = await read(x0, y0, inW, rows);
       const mid = new Float32Array(rows * outW * 3);
       for (let y = 0, m = 0; y < rows; y++) {
         const line = y * inW - x0;
@@ -155,8 +155,8 @@
   }
 
   // ---------------------------------------------------------------- 仕上げ
-  // 元の写真の Exif(無ければ新しく作る)を、トリミングした写真に合わせて直す
-  function trimmedExif(old, width, height) {
+  // 元の写真の Exif(無ければ新しく作る)を、トリミングした写真に合わせて直す。note: AI を使った記録(ソフト名の後ろに書く)
+  function trimmedExif(old, width, height, note) {
     const little = !!(old && old.length) && old[0] === 0x49;
     const rational = (n) => {
       const d = new Uint8Array(8), v = new DataView(d.buffer);
@@ -168,7 +168,7 @@
       drop0.add(0x0100); drop0.add(0x0101);          // JPEG では使わない幅・高さ
       set0.set(0x011a, rational(DPI)); set0.set(0x011b, rational(DPI));
       set0.set(0x0128, short(2));                    // 単位はインチ
-      const name = new TextEncoder().encode(APP_NAME + "\0");
+      const name = new TextEncoder().encode(APP_NAME + (note ? ` (${note})` : "") + "\0");
       set0.set(0x0131, [2, name.length, name]);
       setX.set(0xa002, long(width)); setX.set(0xa003, long(height));
       setX.set(0xa001, short(1));                    // 仕上がりは sRGB
