@@ -1,0 +1,20 @@
+# Photo Print Trimmer
+
+写真をプリントのサイズに合わせてトリミングする、iPhone 用の Web アプリ。
+
+https://coursek1974.github.io/photo-print-trimmer/
+
+- ましかくから A3ノビまで 17 サイズ。決まった画素数の JPEG（300dpi・sRGB）で保存する
+- トリミング後に残る面積は、元の写真の 1/3 より大きい範囲に限る
+- 画素数が足りない時は Lanczos で拡大する（4 倍まで。AI は使わない）
+- 撮影情報（Exif）は位置情報も含めて引き継ぐ。向き・画素数・解像度・色空間・ソフト名は書き換え、サムネイルは外す
+- 写真は端末の中だけで処理し、どこにも送らない
+
+## ファイル
+- `index.html` … 画面
+- `trim-core.js` … 枠の計算、拡大縮小、JPEG の仕上げ、HEIC からの Exif の取り出し
+- `exif-edit.js` … Exif の読み書き（[Photo Exif Editor](https://github.com/CourseK1974/photo-exif-editor) と同じもの）
+- `sizes.json` … サイズ表
+- `sw.js` … オフライン用の保存（名前の頭は `trimtool-`）
+
+直したら index.html の版番号・script の `?v=`・sw.js の VERSION をそろえて上げる。

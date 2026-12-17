@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="プリント用トリミング">
+<title>Photo Print Trimmer</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<style>
+  :root { color-scheme: light dark; --line: #8886; --accent: #0a7aff; --bar: #fffffff2; --bad: #d33; }
+  @media (prefers-color-scheme: dark) { :root { --bar: #121212f2; --bad: #ff6b6b; } }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0 auto; max-width: 640px; padding: 12px 12px 0; font: 16px/1.5 -apple-system, "Hiragino Sans", "Yu Gothic UI", sans-serif; }
+  h1 { font-size: 20px; margin: 4px 0 12px; line-height: 1.3; }
+  h1 small { display: block; font-size: 13px; font-weight: normal; opacity: .7; }
+  button, .button { font: inherit; min-height: 44px; border-radius: 10px; border: 1px solid var(--line); background: transparent;
+    color: inherit; padding: 0 12px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+  .primary { background: var(--accent); border-color: var(--accent); color: #fff; width: 100%; font-weight: 600; }
+  button:disabled { opacity: .35; cursor: default; }
+  input[type=file] { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  input[type=file]:focus-visible + .button { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .note { font-size: 13px; opacity: .75; margin: 6px 0; }
+  .error { color: var(--bad); opacity: 1; }
+  #stage { position: relative; overflow: hidden; margin: 10px auto 0; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  #photo { display: block; width: 100%; height: 100%; pointer-events: none; }
+  #frame { position: absolute; left: 0; top: 0; border: 2px solid #fff; box-shadow: 0 0 0 9999px #000a; cursor: move;
+    background: linear-gradient(#fff6, #fff6) 33.33% 0/1px 100% no-repeat, linear-gradient(#fff6, #fff6) 66.67% 0/1px 100% no-repeat,
+      linear-gradient(#fff6, #fff6) 0 33.33%/100% 1px no-repeat, linear-gradient(#fff6, #fff6) 0 66.67%/100% 1px no-repeat; }
+  #frame.limit { border-color: #ffd60a; }
+  .row { display: flex; gap: 10px; align-items: center; margin-top: 8px; }
+  .row input[type=range] { flex: 1; min-width: 0; height: 44px; accent-color: var(--accent); }
+  #sizes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px; }
+  #sizes button { flex-direction: column; padding: 4px 0; line-height: 1.25; font-size: 15px; }
+  #sizes small { font-size: 11px; opacity: .75; }
+  #sizes button[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: #fff; }
+  #bar { position: sticky; bottom: 0; margin: 12px -12px 0; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); background: var(--bar); border-top: 1px solid var(--line); }
+  #status { font-size: 14px; margin: 0 0 8px; }
+  #status b { font-size: 17px; }
+  progress { width: 100%; accent-color: var(--accent); }
+  #result img { display: block; max-width: 100%; max-height: 55vh; margin: 10px auto; }
+  #resultText { white-space: pre-line; }
+</style>
+</head>
+<body>
+<h1>Photo Print Trimmer<small>プリントのサイズに合わせてトリミング（300dpi）</small></h1>
+
+<input id="file" type="file" accept="image/jpeg,image/png">
+<label id="pick" class="button primary" for="file">写真を選ぶ</label>
+<p id="intro" class="note">写真はこの iPhone の中だけで処理します。どこにも送りません。</p>
+<p id="reading" class="note" role="status" hidden>写真を読み込んでいます…</p>
+<p id="message" class="note error" role="alert" hidden></p>
+
+<main id="editor" hidden>
+  <div id="stage"><img id="photo" alt="選んだ写真"><div id="frame"></div></div>
+  <div class="row">
+    <label for="zoom">枠</label>
+    <input id="zoom" type="range" min="0" max="1000" step="1" aria-label="枠の大きさ">
+    <button id="turn">縦横を変える</button>
+  </div>
+  <p id="limitNote" class="note"></p>
+  <div id="sizes" role="group" aria-label="プリントのサイズ"></div>
+  <p id="sizeNote" class="note" hidden>薄い色のサイズは、今の向きでは残る部分が元の写真の 1/3 以下になるため選べません。</p>
+  <div id="bar">
+    <p id="status" aria-live="polite"></p>
+    <button id="make" class="primary">トリミングする</button>
+  </div>
+</main>
+
+<section id="working" hidden>
+  <p>処理しています…</p>
+  <progress id="progress" max="1" value="0"></progress>
+  <p><button id="cancel">やめる</button></p>
+</section>
+
+<section id="result" hidden>
+  <img id="preview" alt="トリミングした写真">
+  <p id="resultText" class="note"></p>
+  <p id="resultWarn" class="note error" hidden></p>
+  <p><button id="save" class="primary">写真を保存する</button></p>
+  <p><button id="back">トリミングをやり直す</button></p>
+</section>
+<p class="note">版 1</p>
+
+<script src="exif-edit.js?v=1"></script>
+<script src="trim-core.js?v=1"></script>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const C = TrimCore;
+const MAX_FILE = 100 * 1024 * 1024;
+let sizes = [], size = null, landscape = false;
+let photo = null;                                    // { file, url, W, H }
+let crop = null;                                     // C.cropRect の結果
+let job = 0, loading = 0, made = null;
+
+function say(text) { $("message").textContent = text; $("message").hidden = !text; }
+function show(id) { ["editor", "working", "result"].forEach((x) => { $(x).hidden = x !== id; }); $("pick").hidden = id === "working"; window.scrollTo(0, 0); }
+
+const outSize = (s = size, land = landscape) => (land ? [s.px[1], s.px[0]] : s.px);
+const aspect = (s, land) => { const [w, h] = outSize(s, land); return w / h; };
+const usable = (s, land) => C.limits(photo.W, photo.H, aspect(s, land)).ok;
+
+// ---- 写真を選ぶ
+$("file").onchange = async () => {
+  const file = $("file").files[0];
+  $("file").value = "";
+  if (!file) return;
+  const mine = ++loading;
+  say("");
+  $("reading").hidden = false;
+  const url = URL.createObjectURL(file), img = new Image();
+  try {
+    if (file.size > MAX_FILE) throw new Error("写真が大きすぎます（100MB まで）。");
+    img.src = url;
+    await img.decode().catch(() => { throw new Error("この写真は開けませんでした。JPEG か PNG の写真を選んでください。"); });
+    if (mine !== loading) { URL.revokeObjectURL(url); return; }
+  } catch (e) {
+    URL.revokeObjectURL(url);
+    if (mine === loading) { $("reading").hidden = true; say(e.message); }
+    return;
+  }
+  $("reading").hidden = true;
+  job++;                                             // 前の写真の処理が動いていたらやめる
+  if (photo) URL.revokeObjectURL(photo.url);
+  photo = { file, url, W: img.naturalWidth, H: img.naturalHeight };
+  $("photo").src = url;
+  landscape = photo.W > photo.H;
+  if (!size || !usable(size, landscape)) size = sizes.find((s) => s.code === "L" && usable(s, landscape)) || sizes.find((s) => usable(s, landscape)) || null;
+  clearResult();
+  $("pick").textContent = "別の写真を選ぶ";
+  $("pick").classList.remove("primary");
+  $("intro").hidden = true;
+  if (!size) { $("editor").hidden = true; say("この写真は細長すぎて、どのサイズでも残る部分が 1/3 以下になります。"); return; }
+  show("editor");
+  setCrop(photo.W / 2, photo.H / 2, 1);
+  layout();
+};
+
+// ---- 枠
+function setCrop(cx, cy, k) {
+  crop = C.cropRect(photo.W, photo.H, aspect(size, landscape), cx, cy, k);
+  draw();
+}
+let view = 1;                                        // 画面の 1px が写真の何画素か
+function layout() {
+  if (!photo || $("editor").hidden) return;
+  const s = Math.min($("editor").clientWidth / photo.W, window.innerHeight * 0.45 / photo.H);
+  view = 1 / s;
+  $("stage").style.width = photo.W * s + "px";
+  $("stage").style.height = photo.H * s + "px";
+  draw();
+}
+window.addEventListener("resize", layout);
+
+function draw() {
+  const f = $("frame").style;
+  f.transform = `translate(${crop.x / view}px, ${crop.y / view}px)`;
+  f.width = crop.w / view + "px";
+  f.height = crop.h / view + "px";
+  const min = C.limits(photo.W, photo.H, aspect(size, landscape)).min;
+  $("zoom").value = min < 1 ? (crop.k - min) / (1 - min) * 1000 : 1000;
+  $("zoom").disabled = min >= 1;
+  $("frame").classList.toggle("limit", crop.atMin);
+  $("limitNote").textContent = crop.atMin ? "これ以上は小さくできません（元の写真の 1/3 より大きく残します）。" : "枠を指で動かし、2 本の指で大きさを変えます。";
+  $("turn").disabled = size.px[0] === size.px[1] || !usable(size, !landscape);
+  for (const b of $("sizes").children) {
+    const s = sizes[b.dataset.i];
+    b.disabled = !usable(s, landscape);
+    b.setAttribute("aria-pressed", s === size);
+  }
+  $("sizeNote").hidden = ![...$("sizes").children].some((b) => b.disabled);
+  const [w, h] = outSize(), scale = C.scaleFor(crop, w, h), over = scale > C.MAX_SCALE;
+  $("status").innerHTML = `<b>残り ${Math.floor(crop.area * 100)}%</b>　${size.name}・${w}×${h} 画素<br>`;
+  const span = document.createElement("span");
+  if (over) {
+    span.className = "error";
+    span.textContent = "画素数が足りません。小さいサイズを選ぶか、枠を大きくしてください。";
+  } else span.textContent = scale > 1.005 ? `画素数が足りないため ${(Math.ceil(scale * 100) / 100).toFixed(2)} 倍に拡大します` : "画素数は足りています";
+  $("status").append(span);
+  $("make").disabled = over;
+}
+
+$("zoom").oninput = () => {
+  const min = C.limits(photo.W, photo.H, aspect(size, landscape)).min;
+  setCrop(crop.cx, crop.cy, min + (1 - min) * $("zoom").value / 1000);
+};
+$("turn").onclick = () => { landscape = !landscape; setCrop(crop.cx, crop.cy, crop.k); };
+
+// 1 本指: 動かす / 2 本指: 大きさと位置を変える
+const fingers = new Map();
+let grip = null;
+function regrip() {
+  const p = [...fingers.values()];
+  grip = p.length ? { ...mid(p), gap: gap(p), cx: crop.cx, cy: crop.cy, k: crop.k } : null;
+}
+const mid = (p) => ({ x: (p[0].x + p[p.length - 1].x) / 2, y: (p[0].y + p[p.length - 1].y) / 2 });
+const gap = (p) => Math.max(20, Math.hypot(p[0].x - p[p.length - 1].x, p[0].y - p[p.length - 1].y));
+$("stage").addEventListener("pointerdown", (e) => {
+  if (fingers.size >= 2) return;
+  e.preventDefault();
+  fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  try { $("stage").setPointerCapture(e.pointerId); } catch (er) { /* 指がもう離れている */ }
+  regrip();
+});
+$("stage").addEventListener("pointermove", (e) => {
+  if (!fingers.has(e.pointerId) || !grip) return;
+  fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  const p = [...fingers.values()], m = mid(p);
+  const k = p.length === 2 ? grip.k * gap(p) / grip.gap : grip.k;
+  setCrop(grip.cx + (m.x - grip.x) * view, grip.cy + (m.y - grip.y) * view, k);
+});
+["pointerup", "pointercancel", "lostpointercapture"].forEach((t) => $("stage").addEventListener(t, (e) => {
+  if (fingers.delete(e.pointerId)) regrip();
+}));
+
+// ---- 書き出し
+function newCanvas(w, h) {
+  const c = document.createElement("canvas");
+  c.width = w; c.height = h;
+  const x = c.getContext("2d", { willReadFrequently: true });
+  if (!x) throw new Error("メモリが足りず、処理できませんでした。ほかのアプリやタブを閉じてから、もう一度お試しください。");
+  return [c, x];
+}
+const free = (c) => { if (c) c.width = c.height = 0; };   // iPhone の Safari のメモリをすぐ返す
+
+async function trim(mine) {
+  const { file, W, H } = photo, rect = crop, [outW, outH] = outSize(), code = size.code;
+  const scale = C.scaleFor(rect, outW, outH);
+  let strip = null, sx = null, out = null, warn = "";
+  try {
+    await $("photo").decode();                       // 表示の準備ができる前に処理すると真っ白になるため
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    let old = null;
+    try {
+      old = await C.sourceExif(bytes);
+      if (!old) warn = "元の写真に撮影情報（Exif）が入っていなかったため、撮影情報はありません。";
+    } catch (e) { warn = "元の写真の撮影情報（Exif）を読めなかったため、撮影情報は引き継いでいません。"; }
+    let exif;
+    try { exif = C.trimmedExif(old, outW, outH); if (exif.length > 65000) throw new Error(); }
+    catch (e) { exif = C.trimmedExif(null, outW, outH); warn = "元の写真の撮影情報（Exif）が壊れているか大きすぎるため、引き継いでいません。"; }
+
+    let ox;
+    [out, ox] = newCanvas(outW, outH);
+    const done = await C.resample({
+      W, H, rect, outW, outH,
+      read(x, y, w, h) {
+        if (!strip || strip.width !== w || strip.height < h) { free(strip); [strip, sx] = newCanvas(w, h); }
+        sx.fillStyle = "#fff";                       // PNG の透明な部分は白にする
+        sx.fillRect(0, 0, w, h);
+        sx.drawImage($("photo"), x, y, w, h, 0, 0, w, h);
+        return sx.getImageData(0, 0, w, h).data;
+      },
+      write(y, h, rgba) { ox.putImageData(new ImageData(rgba, outW, h), 0, y); },
+      async step(v) {
+        $("progress").value = v;
+        await new Promise((r) => setTimeout(r));     // 画面の表示と「やめる」を受け付ける
+        return mine === job;
+      },
+    });
+    if (!done) return null;
+    free(strip); strip = null;
+    const blob = await new Promise((r) => out.toBlob(r, "image/jpeg", 0.95));
+    if (!blob || blob.type !== "image/jpeg") throw new Error("メモリが足りず、写真を作れませんでした。小さいサイズでお試しください。");
+    const data = C.finishJpeg(new Uint8Array(await blob.arrayBuffer()), exif);
+    const name = file.name.replace(/\.[^.]*$/, "") + `_${code}.jpg`;
+    return { file: new File([data], name, { type: "image/jpeg", lastModified: file.lastModified }), outW, outH, scale, warn };
+  } finally { free(strip); free(out); }
+}
+
+function clearResult() {
+  if (made) URL.revokeObjectURL(made.url);
+  made = null;
+  $("preview").removeAttribute("src");
+}
+$("make").onclick = async () => {
+  const mine = ++job;
+  say("");
+  clearResult();
+  $("progress").value = 0;
+  show("working");
+  try {
+    const r = await trim(mine);
+    if (mine !== job || !r) return;
+    made = { ...r, url: URL.createObjectURL(r.file) };
+    $("preview").src = made.url;
+    $("resultText").textContent = `${r.file.name}（${r.outW}×${r.outH} 画素・300dpi・${(r.file.size / 1048576).toFixed(1)}MB）` +
+      (r.scale > 1.005 ? `\n通常の方法で ${(Math.ceil(r.scale * 100) / 100).toFixed(2)} 倍に拡大しました（AI は使っていません）。` : "");
+    $("resultWarn").textContent = r.warn;
+    $("resultWarn").hidden = !r.warn;
+    show("result");
+  } catch (e) {
+    if (mine !== job) return;
+    show("editor");
+    layout();
+    say(e.message);
+  }
+};
+const toEditor = () => { job++; clearResult(); show("editor"); layout(); };
+$("cancel").onclick = toEditor;
+$("back").onclick = toEditor;
+
+$("save").onclick = async () => {
+  const files = [made.file];
+  if (navigator.canShare && navigator.canShare({ files })) {
+    try { await navigator.share({ files }); }
+    catch (e) { if (e.name !== "AbortError") say("保存の画面を開けませんでした: " + e.message); }
+    return;
+  }
+  const a = document.createElement("a");             // 共有が使えないブラウザはダウンロード
+  a.href = made.url;
+  a.download = made.file.name;
+  a.click();
+};
+
+// ---- 始まり
+(async () => {
+  try {
+    const res = await fetch("sizes.json");
+    if (!res.ok) throw new Error();
+    sizes = await res.json();
+  } catch (e) {
+    say("サイズ表を読めませんでした。ページを開き直してください。");
+    $("file").disabled = true;
+    return;
+  }
+  sizes.forEach((s, i) => {
+    const b = document.createElement("button"), mm = document.createElement("small");
+    b.dataset.i = i;
+    mm.textContent = s.mm.join("×");
+    b.append(s.name, mm);
+    b.onclick = () => { size = s; setCrop(crop.cx, crop.cy, crop.k); };
+    $("sizes").append(b);
+  });
+})();
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+</script>
+</body>
+</html>
