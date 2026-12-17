@@ -6,7 +6,8 @@
 
   const APP_NAME = "Photo Print Trimmer";
   const DPI = 300;
-  const MIN_AREA = 1 / 3 + 1e-6;                     // 残る面積は元の 1/3 より大きいこと
+  const MIN_PERCENT = 25;                            // 残る面積は元の写真のこの割合(%)以上
+  const MIN_AREA = MIN_PERCENT / 100 + 1e-6;         // 計算の誤差で下回らないよう、わずかに大きくする
   const MAX_SCALE = 4;                               // 拡大はここまで
   const clamp = (x, lo, hi) => Math.max(lo, Math.min(x, hi));
 
@@ -198,7 +199,7 @@
     return out;
   }
 
-  const api = { APP_NAME, MAX_SCALE, limits, cropRect, scaleFor, weights, resample, isHeic, heicExif, sourceExif, trimmedExif, finishJpeg };
+  const api = { APP_NAME, MIN_PERCENT, MAX_SCALE, limits, cropRect, scaleFor, weights, resample, isHeic, heicExif, sourceExif, trimmedExif, finishJpeg };
   if (typeof module !== "undefined") module.exports = api;
   else root.TrimCore = api;
 })(this);

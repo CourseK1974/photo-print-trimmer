@@ -74,7 +74,7 @@
   <p id="turnNote" class="note" hidden></p>
   <p id="limitNote" class="note"></p>
   <div id="sizes" role="group" aria-label="プリントのサイズ"></div>
-  <p id="sizeNote" class="note" hidden>薄い色のサイズは、今の向きでは残る部分が元の写真の 1/3 以下になるため選べません。</p>
+  <p id="sizeNote" class="note" hidden></p>
   <div id="bar">
     <p id="status" aria-live="polite"></p>
     <label id="aiRow" hidden><input id="ai" type="checkbox" checked><span>AI で拡大する<br><small id="aiNote"></small></span></label>
@@ -101,11 +101,11 @@
     <div class="tabs"><button id="showAi" aria-pressed="true">AI あり</button><button id="showPlain" aria-pressed="false">AI なし</button></div>
   </div>
 </section>
-<p class="note">版 3　<a href="licenses.html">ライセンス</a></p>
+<p class="note">版 4　<a href="licenses.html">ライセンス</a></p>
 
-<script src="exif-edit.js?v=3"></script>
-<script src="trim-core.js?v=3"></script>
-<script src="sr.js?v=3"></script>
+<script src="exif-edit.js?v=4"></script>
+<script src="trim-core.js?v=4"></script>
+<script src="sr.js?v=4"></script>
 <script>
 "use strict";
 const $ = (id) => document.getElementById(id);
@@ -153,7 +153,7 @@ $("file").onchange = async () => {
   $("pick").textContent = "別の写真を選ぶ";
   $("pick").classList.remove("primary");
   $("intro").hidden = true;
-  if (!size) { $("editor").hidden = true; say("この写真は細長すぎて、どのサイズでも残る部分が 1/3 以下になります。"); return; }
+  if (!size) { $("editor").hidden = true; say(`この写真は細長すぎて、どのサイズでも残る部分が ${C.MIN_PERCENT}% より小さくなります。`); return; }
   show("editor");
   setCrop(photo.W / 2, photo.H / 2, 1);
   layout();
@@ -184,14 +184,14 @@ function draw() {
   $("zoom").value = min < 1 ? (crop.k - min) / (1 - min) * 1000 : 1000;
   $("zoom").disabled = min >= 1;
   $("frame").classList.toggle("limit", crop.atMin);
-  $("limitNote").textContent = crop.atMin ? "これ以上は小さくできません（元の写真の 1/3 より大きく残します）。" : "枠は 1 本の指で動かし、2 本の指でつまむ・広げると大きさが変わります。";
+  $("limitNote").textContent = crop.atMin ? `これ以上は小さくできません（元の写真の ${C.MIN_PERCENT}% 以上を残します）。` : "枠は 1 本の指で動かし、2 本の指でつまむ・広げると大きさが変わります。";
   const square = size.px[0] === size.px[1], turnable = !square && usable(size, !landscape);
   $("turn").disabled = !turnable;
   $("turnNote").hidden = turnable;
   if (!turnable) {
     const other = C.limits(photo.W, photo.H, aspect(size, !landscape)).area;
     $("turnNote").textContent = square ? `${size.name}は縦と横が同じ長さなので、向きは変わりません。`
-      : `この写真は細長いので、${size.name}を${landscape ? "縦" : "横"}向きにすると残りが ${Math.floor(other * 100)}% になり、縦横を変えられません（1/3 より大きく残す必要があります）。`;
+      : `この写真は細長いので、${size.name}を${landscape ? "縦" : "横"}向きにすると残りが ${Math.floor(other * 100)}% になり、縦横を変えられません（${C.MIN_PERCENT}% 以上残す必要があります）。`;
   }
   for (const b of $("sizes").children) {
     const s = sizes[b.dataset.i];
@@ -465,6 +465,7 @@ $("save").onclick = async () => {
 };
 
 // ---- 始まり
+$("sizeNote").textContent = `薄い色のサイズは、今の向きでは残る部分が元の写真の ${C.MIN_PERCENT}% より小さくなるため選べません。`;
 (async () => {
   try {
     const res = await fetch("sizes.json");
