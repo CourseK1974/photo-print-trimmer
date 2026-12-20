@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>使い方 - DigiPriTrim</title>
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<style>
+  :root { color-scheme: light dark; --accent: #0a7aff; --line: #8885; --soft: #8881; }
+  * { box-sizing: border-box; }
+  body { margin: 0 auto; max-width: 640px; padding: 12px 16px calc(40px + env(safe-area-inset-bottom));
+         font: 16px/1.75 -apple-system, "Hiragino Sans", "Yu Gothic UI", sans-serif; }
+  .back { display: inline-block; margin: 4px 0 8px; color: var(--accent); text-decoration: none; font-size: 15px; }
+  header { display: flex; align-items: center; gap: 12px; }
+  header img { width: 56px; height: 56px; border-radius: 12px; }
+  h1 { font-size: 22px; line-height: 1.3; margin: 0; }
+  h2 { font-size: 19px; margin: 36px 0 8px; padding-bottom: 4px; border-bottom: 2px solid var(--accent); }
+  h3 { font-size: 16px; margin: 20px 0 4px; }
+  img.shot { display: block; width: 100%; max-width: 320px; height: auto; margin: 12px auto; border: 1px solid var(--line); border-radius: 14px; }
+  nav { background: var(--soft); border-radius: 12px; padding: 10px 16px; margin: 16px 0; }
+  nav ol { margin: 0; padding-left: 1.3em; }
+  nav a { color: inherit; }
+  ol.steps { padding-left: 0; list-style: none; counter-reset: step; }
+  ol.steps > li { counter-increment: step; position: relative; padding: 2px 0 10px 40px; }
+  ol.steps > li::before { content: counter(step); position: absolute; left: 0; top: 2px; width: 28px; height: 28px;
+         border-radius: 50%; background: var(--accent); color: #fff; font-weight: bold; text-align: center; line-height: 28px; font-size: 15px; }
+  .btn { display: inline-block; border: 1px solid var(--line); border-radius: 6px; padding: 0 6px; font-size: 14px; line-height: 1.6; white-space: nowrap; }
+  .note { background: #f9a82522; border-left: 4px solid #f9a825; padding: 8px 12px; margin: 14px 0; border-radius: 4px; }
+  .good { background: #43a04722; border-left: 4px solid #43a047; padding: 8px 12px; margin: 14px 0; border-radius: 4px; }
+  dl.qa dt { font-weight: bold; margin-top: 16px; }
+  dl.qa dt::before { content: "Q. "; color: var(--accent); }
+  dl.qa dd { margin: 2px 0 0 1.4em; }
+  a { color: var(--accent); }
+  footer { margin-top: 40px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 13px; opacity: .8; }
+  table.rule { border-collapse: collapse; width: 100%; font-size: 14px; margin: 8px 0; }
+  table.rule th, table.rule td { border: 1px solid var(--line); padding: 4px 8px; text-align: left; vertical-align: top; }
+  table.rule th { background: var(--soft); white-space: nowrap; }
+  .wide { overflow-x: auto; }
+</style>
+</head>
+<body>
+<a class="back" href="./">‹ アプリに戻る</a>
+<header>
+  <img src="icons/icon-180.png" alt="">
+  <h1>DigiPriTrim の使い方<br><small style="font-size:14px;font-weight:normal">Photo Print Trimmer（プリント用トリミング）</small></h1>
+</header>
+
+<nav>
+<ol>
+  <li><a href="#what">できること</a></li>
+  <li><a href="#home">ホーム画面に追加する</a></li>
+  <li><a href="#trim">写真をトリミングする</a></li>
+  <li><a href="#size">サイズの一覧</a></li>
+  <li><a href="#limit">どこまで小さく切り取れるか</a></li>
+  <li><a href="#ai">AI 拡大を使う</a></li>
+  <li><a href="#faq">困ったとき</a></li>
+  <li><a href="#notice">注意とお知らせ</a></li>
+</ol>
+</nav>
+
+<h2 id="what">1. できること</h2>
+<p>DigiPriTrim は、写真を、L や A4 などの<b>プリントのサイズにぴったりの形と画素数</b>に切り取るアプリです。お店での注文の時に、思わぬところが切れるのを防げます。</p>
+<ul>
+  <li>17 種類のサイズから選べます。</li>
+  <li>300dpi（プリント向けの細かさ）の JPEG で保存します。</li>
+  <li>画素数が足りない時は、自動で拡大します。</li>
+  <li>撮影日時やカメラなどの<b>撮影情報（Exif）は引き継ぎます</b>。</li>
+  <li><b>元の写真は変わりません。</b>新しい写真として保存します。</li>
+  <li>写真はこの iPhone の中だけで処理し、インターネットには送りません。</li>
+</ul>
+<p>できるのはトリミングだけです。明るさや色の調整、傾きの補正はできません。</p>
+
+<h2 id="home">2. ホーム画面に追加する（はじめに 1 回だけ）</h2>
+<ol class="steps">
+  <li>Safari でアプリのページ（<a href="https://coursek1974.github.io/photo-print-trimmer/">https://coursek1974.github.io/photo-print-trimmer/</a>）を開きます。</li>
+  <li>共有ボタン（□ から ↑ が出ているマーク）をタップします。</li>
+  <li>「ホーム画面に追加」をタップし、「追加」をタップします。</li>
+</ol>
+<p>ホーム画面に「DigiPriTrim」のアイコンができ、ほかのアプリと同じように起動できます。一度開いておけば、電波のない場所でも使えます。</p>
+
+<h2 id="trim">3. 写真をトリミングする</h2>
+<h3>手順 1　写真を選ぶ</h3>
+<img class="shot" src="manual_img/1_start.jpg" alt="アプリの最初の画面" width="624" height="400">
+<p><span class="btn">写真を選ぶ</span> をタップし、「写真ライブラリ」から 1 枚選びます。</p>
+
+<h3>手順 2　サイズと切り取る場所を決める</h3>
+<img class="shot" src="manual_img/2_edit.jpg" alt="Lサイズの枠を合わせている画面" width="624" height="1216">
+<ol class="steps">
+  <li>プリントの<b>サイズ</b>をタップします。下へ送ると、大きいサイズが出てきます。</li>
+  <li>明るい枠の中が、プリントに残る部分です。<b>1 本の指</b>で枠を動かします。</li>
+  <li><b>2 本の指</b>でつまむ・広げると、枠の大きさが変わります。<span class="btn">枠</span> の横のつまみでも変えられます。</li>
+  <li>縦長・横長を入れ替える時は <span class="btn">縦横を変える</span> をタップします。</li>
+</ol>
+<p>画面の下に、元の写真の何 % が残るか、何画素の写真になるか、画素数が足りているかが出ます。</p>
+
+<h3>手順 3　トリミングして保存する</h3>
+<img class="shot" src="manual_img/3_result.jpg" alt="トリミングが終わった画面" width="624" height="992">
+<ol class="steps">
+  <li><span class="btn">トリミングする</span> をタップします。数秒で仕上がりが出ます。</li>
+  <li><span class="btn">写真を保存する</span> をタップし、出てきた画面で<b>「画像を保存」</b>をタップすると、写真アプリに入ります。「“ファイル”に保存」も選べます。</li>
+</ol>
+<p><span class="btn">トリミングをやり直す</span> をタップすると、枠の位置はそのままで前の画面に戻ります。サイズだけ変えて、もう 1 枚作ることもできます。</p>
+<div class="good">お店で注文する時は、<b>作ったサイズと同じサイズ</b>を選んでください。お店の機械の都合で、フチなしでは端がわずかに切れることがあります。大事なものは端ぎりぎりに置かないのが安心です。</div>
+
+<h2 id="size">4. サイズの一覧</h2>
+<div class="wide"><table class="rule">
+<tr><th>サイズ</th><th>大きさ（mm）</th><th>画素数</th></tr>
+<tr><td>ましかく</td><td>89×89</td><td>1074×1074</td></tr>
+<tr><td>DSC</td><td>89×119</td><td>1074×1430</td></tr>
+<tr><td>L</td><td>89×127</td><td>1074×1524</td></tr>
+<tr><td>HV</td><td>89×158</td><td>1086×1902</td></tr>
+<tr><td>KG</td><td>102×152</td><td>1228×1818</td></tr>
+<tr><td>パノラマ</td><td>89×254</td><td>1086×3036</td></tr>
+<tr><td>DSCW</td><td>127×169</td><td>1536×2032</td></tr>
+<tr><td>2L</td><td>127×178</td><td>1536×2138</td></tr>
+<tr><td>A5</td><td>148×210</td><td>1784×2516</td></tr>
+<tr><td>8切</td><td>152×216</td><td>1795×2551</td></tr>
+<tr><td>6切</td><td>203×254</td><td>2434×3036</td></tr>
+<tr><td>W6切</td><td>203×305</td><td>2434×3638</td></tr>
+<tr><td>A4</td><td>210×297</td><td>2516×3544</td></tr>
+<tr><td>4切</td><td>254×305</td><td>3000×3602</td></tr>
+<tr><td>W4切</td><td>254×365</td><td>3000×4311</td></tr>
+<tr><td>A3</td><td>297×420</td><td>2970×4200</td></tr>
+<tr><td>A3ノビ</td><td>329×483</td><td>3290×4830</td></tr>
+</table></div>
+<p>画素数は、お店の推奨に合わせてあるので、大きさ（mm）から計算した値と少し違うものがあります。横長の写真では、縦と横が入れ替わります。</p>
+
+<h2 id="limit">5. どこまで小さく切り取れるか</h2>
+<img class="shot" src="manual_img/4_limit.jpg" alt="枠を一番小さくして、枠が黄色になった画面" width="624" height="1216">
+<p>残せるのは、<b>元の写真の 25% 以上</b>です。それより小さくしようとすると、枠が黄色になって止まります。A3ノビにした時の細かい部分を試しにプリントして、25% までならきれいに見えると判断して決めました。</p>
+<p>薄い色で選べないサイズは、写真の形と違いすぎて、枠を一番大きくしても 25% より小さくなるものです。</p>
+
+<h3>画素数が足りない時</h3>
+<p>自動で拡大します。<b>拡大は 4 倍まで</b>で、それを超える時は「画素数が足りません」と出て、トリミングできません。</p>
+<p>拡大する倍率が大きいほど、仕上がりは甘く（ぼんやり）なります。iPhone の写真（縦横の比が 4:3）を 25% まで切り取ると、次の倍率になります。</p>
+<div class="wide"><table class="rule">
+<tr><th>サイズ</th><th>1200万画素</th><th>2400万画素</th><th>4800万画素</th></tr>
+<tr><td>L</td><td>拡大なし</td><td>拡大なし</td><td>拡大なし</td></tr>
+<tr><td>2L</td><td>1.04倍</td><td>拡大なし</td><td>拡大なし</td></tr>
+<tr><td>A4</td><td>1.72倍</td><td>1.21倍</td><td>拡大なし</td></tr>
+<tr><td>A3</td><td>2.03倍</td><td>1.43倍</td><td>1.02倍</td></tr>
+<tr><td>A3ノビ</td><td>2.29倍</td><td>1.62倍</td><td>1.15倍</td></tr>
+</table></div>
+<p>2 倍を大きく超える時は、枠を広げるか、小さいサイズにすると、はっきりした仕上がりになります。</p>
+
+<h2 id="ai">6. AI 拡大を使う</h2>
+<p>1.2 倍を超える拡大が必要な時だけ、<b>「AI で拡大する」</b>が出ます。はじめは切ってあり、<b>普段は切ったままで十分です</b>。2.28 倍の拡大を試しにプリントした時は、AI を使っても使わなくても、ほとんど見分けられませんでした。</p>
+<ul>
+  <li>入れると、数十秒かかります。目安の時間が画面に出ます。処理中は、ほかのアプリに切り替えずにお待ちください。<span class="btn">やめる</span> で途中でやめられます。</li>
+  <li>初めて使う時だけ、AI の部品（約 10MB）を読み込みます。Wi-Fi のある場所で使ってください。2 回目からは、電波がなくても使えます。</li>
+  <li>入れた・切ったの設定は、次に開いた時も同じです。</li>
+</ul>
+<img class="shot" src="manual_img/5_compare.jpg" alt="AI ありと AI なしを見比べる画面" width="624" height="640">
+<p>AI を使うと、仕上がりの下に<b>「拡大の見比べ」</b>が出ます。仕上がりの写真で見たい場所に触れ、<span class="btn">AI あり</span> と <span class="btn">AI なし</span> を切り替えて比べてください。保存されるのは「AI あり」のほうです。</p>
+<div class="note"><b>コンテストに出す時</b><br>AI による加工を認めていないコンテストがあります。応募要項を確かめ、分からない時は AI を切ってください。AI を使った写真には、撮影情報の「ソフトウェア」に AI を使ったことと倍率が記録されます。</div>
+
+<h2 id="faq">7. 困ったとき</h2>
+<dl class="qa">
+<dt>「AI で拡大する」が出てきません</dt>
+<dd>画素数が足りているか、拡大が 1.2 倍以下の時は出ません。故障ではありません。</dd>
+<dt>「AI で拡大する」が薄い色で押せません</dt>
+<dd>お使いの iPhone の Safari が、AI に必要な機能に対応していません。iOS を新しくすると使える場合があります。使えなくても、通常の方法で拡大できます。</dd>
+<dt>「縦横を変える」が押せません</dt>
+<dd>「ましかく」は縦と横が同じ長さなので、変わりません。細長い写真では、向きを変えると残りが 25% より小さくなるため変えられないことがあります。理由はボタンの下に出ます。</dd>
+<dt>「撮影情報がありません」と出ました</dt>
+<dd>スクリーンショットや、ほかのアプリで加工した写真には、はじめから撮影情報が入っていないことがあります。トリミングとプリントには問題ありません。</dd>
+<dt>写真が開けません</dt>
+<dd>使えるのは JPEG と PNG で、100MB までです。iPhone のカメラの写真（HEIC）は、「写真ライブラリ」から選ぶと JPEG に変わって使えます。</dd>
+<dt>「メモリが足りません」と出たり、途中で画面が読み込み直されたりします</dt>
+<dd>ほかのアプリや Safari のタブを閉じてから、もう一度お試しください。AI 拡大の途中で止まった時は、次に開いた時に AI が自動で切れます。</dd>
+<dt>ホーム画面のアイコンの名前が「プリント用トリミング」のままです</dt>
+<dd>前の名前です。アプリは新しくなっても、アイコンの名前は自動では変わりません。アイコンを長押しして削除し、「2. ホーム画面に追加する」のとおりに追加し直すと「DigiPriTrim」になります。写真アプリの写真は消えませんが、AI の設定は切に戻り、AI の部品は次に使う時に読み込み直します。</dd>
+<dt>アプリを新しい版にするには</dt>
+<dd>電波のある場所で開くと、自動で新しくなります。変わらない時は、アプリを一度終了して開き直してください。今の版は、アプリの一番下に出ています。</dd>
+</dl>
+
+<h2 id="notice">8. 注意とお知らせ</h2>
+<ul>
+  <li>元の写真に<b>位置情報</b>が入っていると、トリミングした写真にも残ります。人に渡す時やインターネットに載せる時は、ご注意ください。</li>
+  <li>仕上がりの色や明るさは、お店の機械や紙、自動補正の設定で変わります。大きなプリントの前に、小さいサイズで試すことをおすすめします。</li>
+  <li>使っているソフトウェアの権利の表示は、<a href="licenses.html">ライセンス</a>のページにあります。</li>
+</ul>
+<footer>
+<p>図の写真は、説明のために描いた絵です。画面は、お使いの iPhone によって少し違って見えることがあります。</p>
+<a class="back" href="./">‹ アプリに戻る</a>
+</footer>
+</body>
+</html>

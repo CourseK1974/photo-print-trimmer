@@ -4,7 +4,7 @@
   "use strict";
   const E = typeof module !== "undefined" ? require("./exif-edit.js") : root.ExifEdit;
 
-  const APP_NAME = "Photo Print Trimmer";
+  const APP_NAME = "DigiPriTrim";
   const DPI = 300;
   const MIN_PERCENT = 25;                            // 残る面積は元の写真のこの割合(%)以上
   const MIN_AREA = MIN_PERCENT / 100 + 1e-6;         // 計算の誤差で下回らないよう、わずかに大きくする

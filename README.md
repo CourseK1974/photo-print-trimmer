@@ -1,4 +1,6 @@
-# Photo Print Trimmer
+# DigiPriTrim
+
+Photo Print Trimmer（プリント用トリミング）
 
 写真をプリントのサイズに合わせてトリミングする、iPhone 用の Web アプリ。
 
@@ -18,6 +20,7 @@ https://coursek1974.github.io/photo-print-trimmer/
 - `sr.js` … AI 拡大（タイルごとに 2 倍にして、すぐ目標の大きさに縮める。WebGPU が必要）
 - `models/waifu2x.onnx` … [nagadomi/waifu2x](https://github.com/nagadomi/waifu2x) の upconv_7/photo/scale2.0x を ONNX に変換したもの（MIT）
 - `ort/` … onnxruntime-web 1.31.1（MIT）
+- `manual.html`・`manual_img/` … 使い方ページと図（図の写真は説明用に描いた絵）
 - `licenses/`・`licenses.html` … ライセンスの全文
 - `sizes.json` … サイズ表
 - `sw.js` … オフライン用の保存（名前の頭は `trimtool-`）

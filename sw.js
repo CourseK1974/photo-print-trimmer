@@ -1,11 +1,12 @@
 // アプリのファイルを端末に保存する。中身を直したら VERSION を上げる
 // 同じドメインの他のアプリ(Photo Geotag Editor など)の保存分は消さないよう、名前の頭を 'trimtool-' にそろえる
 const PREFIX = 'trimtool-';
-const VERSION = PREFIX + 'v5';
+const VERSION = PREFIX + 'v6';
 // AI 拡大の部品とモデル。初めて使った時に保存し、アプリの版が上がっても残す(中身を変えたら番号を上げる)
 const AI = PREFIX + 'ai-1';
-const FILES = ['./', './index.html', './exif-edit.js', './trim-core.js', './sr.js', './licenses.html', './sizes.json', './manifest.webmanifest',
-  './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png'];
+const FILES = ['./', './index.html', './exif-edit.js', './trim-core.js', './sr.js', './licenses.html', './manual.html', './sizes.json', './manifest.webmanifest',
+  './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png',
+  ...['1_start', '2_edit', '3_result', '4_limit', '5_compare'].map(n => `./manual_img/${n}.jpg`)];
 
 self.addEventListener('install', e => {
   // ブラウザが前に読んだ古いファイルを使わないよう、配布元から読み直して保存する

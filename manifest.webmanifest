@@ -1,6 +1,7 @@
 {
-  "name": "Photo Print Trimmer",
-  "short_name": "プリント用トリミング",
+  "name": "DigiPriTrim",
+  "short_name": "DigiPriTrim",
+  "description": "Photo Print Trimmer（プリント用トリミング）。写真をプリントのサイズに合わせてトリミングします。",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
