@@ -77,7 +77,7 @@
   <p id="sizeNote" class="note" hidden></p>
   <div id="bar">
     <p id="status" aria-live="polite"></p>
-    <label id="aiRow" hidden><input id="ai" type="checkbox" checked><span>AI で拡大する<br><small id="aiNote"></small></span></label>
+    <label id="aiRow" hidden><input id="ai" type="checkbox"><span>AI で拡大する<br><small id="aiNote"></small></span></label>
     <button id="make" class="primary">トリミングする</button>
   </div>
 </main>
@@ -101,11 +101,11 @@
     <div class="tabs"><button id="showAi" aria-pressed="true">AI あり</button><button id="showPlain" aria-pressed="false">AI なし</button></div>
   </div>
 </section>
-<p class="note">版 4　<a href="licenses.html">ライセンス</a></p>
+<p class="note">版 5　<a href="licenses.html">ライセンス</a></p>
 
-<script src="exif-edit.js?v=4"></script>
-<script src="trim-core.js?v=4"></script>
-<script src="sr.js?v=4"></script>
+<script src="exif-edit.js?v=5"></script>
+<script src="trim-core.js?v=5"></script>
+<script src="sr.js?v=5"></script>
 <script>
 "use strict";
 const $ = (id) => document.getElementById(id);
@@ -222,16 +222,16 @@ const times = (scale) => (Math.ceil(scale * 100) / 100).toFixed(2);
 // 1 タイルの秒数。初めは iPhone 16 Pro での実測から。一度使うと、その端末の速さに直す
 const store = { get(k) { try { return localStorage.getItem("trimtool-" + k); } catch (e) { return null; } },
   set(k, v) { try { if (v === null) localStorage.removeItem("trimtool-" + k); else localStorage.setItem("trimtool-" + k, v); } catch (e) { /* 覚えられないだけ */ } } };
-let gpu = false, aiWanted = store.get("ai") !== "off";
+let gpu = false, aiWanted = store.get("use-ai") === "on";   // 最初は切（版 4 までの設定 "ai" は引き継がない）
 function aboutTime(tiles) {
   const sec = tiles * (Number(store.get("tile-sec")) || 0.2);
   return sec < 60 ? `約 ${Math.max(5, Math.ceil(sec / 5) * 5)} 秒` : `約 ${Math.ceil(sec / 30) / 2} 分`;
 }
-$("ai").onchange = () => { aiWanted = $("ai").checked; store.set("ai", aiWanted ? "on" : "off"); draw(); };
+$("ai").onchange = () => { aiWanted = $("ai").checked; store.set("use-ai", aiWanted ? "on" : "off"); draw(); };
 SR.available().then((ok) => { gpu = ok; if (photo && crop && !$("editor").hidden) draw(); });
 if (store.get("ai-running")) {                       // 前回、AI 拡大の途中でページが落ちた
   store.set("ai-running", null);
-  aiWanted = false; store.set("ai", "off");
+  aiWanted = false; store.set("use-ai", "off");
   say("前回は AI 拡大の途中で止まったため、「AI で拡大する」を切りました。もう一度使う時は入れ直してください。");
 }
 
