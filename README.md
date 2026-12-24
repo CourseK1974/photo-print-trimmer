@@ -6,7 +6,7 @@ Photo Print Trimmer（プリント用トリミング）
 
 https://coursek1974.github.io/photo-print-trimmer/
 
-- ましかくから A3ノビまで 17 サイズ。決まった画素数の JPEG（300dpi・sRGB）で保存する
+- ましかくから A3ノビまで 17 サイズ。決まった画素数の JPEG（300dpi、A3 と A3ノビは 254dpi・sRGB）で保存する
 - トリミング後に残る面積は、元の写真の 25% 以上に限る
 - 画素数が足りない時は拡大する（4 倍まで）。標準は Lanczos。1.2 倍を超える時は、画面のスイッチで AI（waifu2x の写真用モデル）も選べる（最初は切）
 - AI を使った写真は、Exif の Software にモデル名と倍率を記録する

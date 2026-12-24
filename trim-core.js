@@ -1,11 +1,11 @@
-// トリミングの計算・拡大縮小(Lanczos)・JPEG の仕上げ(300dpi と Exif の引き継ぎ)。
+// トリミングの計算・拡大縮小(Lanczos)・JPEG の仕上げ(dpi と Exif の引き継ぎ)。
 // 画面の部品は使わないので、Node でも試験できる。Exif の読み書きは exif-edit.js(Photo Exif Editor と同じもの)を使う
 (function (root) {
   "use strict";
   const E = typeof module !== "undefined" ? require("./exif-edit.js") : root.ExifEdit;
 
   const APP_NAME = "DigiPriTrim";
-  const DPI = 300;
+  const DPI = 300;                                   // サイズ表に dpi が無い時の値(A3 と A3ノビは 254)
   const MIN_PERCENT = 25;                            // 残る面積は元の写真のこの割合(%)以上
   const MIN_AREA = MIN_PERCENT / 100 + 1e-6;         // 計算の誤差で下回らないよう、わずかに大きくする
   const MAX_SCALE = 4;                               // 拡大はここまで
@@ -157,7 +157,7 @@
 
   // ---------------------------------------------------------------- 仕上げ
   // 元の写真の Exif(無ければ新しく作る)を、トリミングした写真に合わせて直す。note: AI を使った記録(ソフト名の後ろに書く)
-  function trimmedExif(old, width, height, note) {
+  function trimmedExif(old, width, height, note, dpi = DPI) {
     const little = !!(old && old.length) && old[0] === 0x49;
     const rational = (n) => {
       const d = new Uint8Array(8), v = new DataView(d.buffer);
@@ -167,7 +167,7 @@
     return E.buildExif(old, {}, ({ set0, setX, drop0, dropX, short, long }) => {
       set0.set(0x0112, short(1));                    // 画素はもう正しい向き
       drop0.add(0x0100); drop0.add(0x0101);          // JPEG では使わない幅・高さ
-      set0.set(0x011a, rational(DPI)); set0.set(0x011b, rational(DPI));
+      set0.set(0x011a, rational(dpi)); set0.set(0x011b, rational(dpi));
       set0.set(0x0128, short(2));                    // 単位はインチ
       const name = new TextEncoder().encode(APP_NAME + (note ? ` (${note})` : "") + "\0");
       set0.set(0x0131, [2, name.length, name]);
@@ -178,11 +178,11 @@
     });
   }
 
-  // ブラウザが作った JPEG の先頭を作り直す: JFIF(300dpi) → Exif → 残り(ブラウザが付けた Exif は捨てる)
-  function finishJpeg(jpeg, exif) {
+  // ブラウザが作った JPEG の先頭を作り直す: JFIF(dpi) → Exif → 残り(ブラウザが付けた Exif は捨てる)
+  function finishJpeg(jpeg, exif, dpi = DPI) {
     if (!E.isJpeg(jpeg)) throw new Error("JPEG を作れませんでした。");
     if (exif.length + 8 > 0xffff) throw new Error("Exif が大きすぎます。");
-    const jfif = new Uint8Array([0xff, 0xe0, 0, 16, 0x4a, 0x46, 0x49, 0x46, 0, 1, 1, 1, DPI >> 8, DPI & 255, DPI >> 8, DPI & 255, 0, 0]);
+    const jfif = new Uint8Array([0xff, 0xe0, 0, 16, 0x4a, 0x46, 0x49, 0x46, 0, 1, 1, 1, dpi >> 8, dpi & 255, dpi >> 8, dpi & 255, 0, 0]);
     const n = exif.length + 8;
     const parts = [jpeg.subarray(0, 2), jfif, new Uint8Array([0xff, 0xe1, n >> 8, n & 255, 0x45, 0x78, 0x69, 0x66, 0, 0]), exif];
     let p = 2;
@@ -199,7 +199,7 @@
     return out;
   }
 
-  const api = { APP_NAME, MIN_PERCENT, MAX_SCALE, limits, cropRect, scaleFor, weights, resample, isHeic, heicExif, sourceExif, trimmedExif, finishJpeg };
+  const api = { APP_NAME, DPI, MIN_PERCENT, MAX_SCALE, limits, cropRect, scaleFor, weights, resample, isHeic, heicExif, sourceExif, trimmedExif, finishJpeg };
   if (typeof module !== "undefined") module.exports = api;
   else root.TrimCore = api;
 })(this);

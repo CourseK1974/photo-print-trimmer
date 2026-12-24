@@ -1,7 +1,7 @@
 // アプリのファイルを端末に保存する。中身を直したら VERSION を上げる
 // 同じドメインの他のアプリ(Photo Geotag Editor など)の保存分は消さないよう、名前の頭を 'trimtool-' にそろえる
 const PREFIX = 'trimtool-';
-const VERSION = PREFIX + 'v6';
+const VERSION = PREFIX + 'v7';
 // AI 拡大の部品とモデル。初めて使った時に保存し、アプリの版が上がっても残す(中身を変えたら番号を上げる)
 const AI = PREFIX + 'ai-1';
 const FILES = ['./', './index.html', './exif-edit.js', './trim-core.js', './sr.js', './licenses.html', './manual.html', './sizes.json', './manifest.webmanifest',

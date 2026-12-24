@@ -68,5 +68,13 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.</pre>
 <a class="back" href="./">← アプリに戻る</a>
+<script>
+// アプリの中で開いた時は、「アプリに戻る」で閉じるだけにする(選んだ写真と枠を残すため)
+if (parent !== window) document.addEventListener("click", (e) => {
+  const a = e.target.closest("a"), app = new URL("./", location.href).href;
+  if (!a || (a.href !== app && a.href !== "https://coursek1974.github.io/photo-print-trimmer/")) return;
+  try { parent.closeGuide(); e.preventDefault(); } catch (er) { /* ふつうのリンクとして開く */ }
+});
+</script>
 </body>
 </html>

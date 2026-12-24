@@ -62,7 +62,7 @@
 <p>DigiPriTrim は、写真を、L や A4 などの<b>プリントのサイズにぴったりの形と画素数</b>に切り取るアプリです。お店での注文の時に、思わぬところが切れるのを防げます。</p>
 <ul>
   <li>17 種類のサイズから選べます。</li>
-  <li>300dpi（プリント向けの細かさ）の JPEG で保存します。</li>
+  <li>プリント向けの細かさ（300dpi。A3 と A3ノビは 254dpi）の JPEG で保存します。</li>
   <li>画素数が足りない時は、自動で拡大します。</li>
   <li>撮影日時やカメラなどの<b>撮影情報（Exif）は引き継ぎます</b>。</li>
   <li><b>元の写真は変わりません。</b>新しい写真として保存します。</li>
@@ -182,5 +182,13 @@
 <p>図の写真は、説明のために描いた絵です。画面は、お使いの iPhone によって少し違って見えることがあります。</p>
 <a class="back" href="./">‹ アプリに戻る</a>
 </footer>
+<script>
+// アプリの中で開いた時は、「アプリに戻る」で閉じるだけにする(選んだ写真と枠を残すため)
+if (parent !== window) document.addEventListener("click", (e) => {
+  const a = e.target.closest("a"), app = new URL("./", location.href).href;
+  if (!a || (a.href !== app && a.href !== "https://coursek1974.github.io/photo-print-trimmer/")) return;
+  try { parent.closeGuide(); e.preventDefault(); } catch (er) { /* ふつうのリンクとして開く */ }
+});
+</script>
 </body>
 </html>
